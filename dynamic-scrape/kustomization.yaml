@@ -1,0 +1,6 @@
+resources:
+  - ksm-service-scrape.yaml
+  - node-exp-pod-scrape.yaml
+  - scm-ksm-scrape.yaml
+
+namespace: victoriametrics

@@ -1,0 +1,4 @@
+resources:
+  - vm-namespace.yaml
+  - vm-operator-deployment.yaml
+  - vm-operator-rbac.yaml

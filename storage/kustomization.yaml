@@ -1,0 +1,4 @@
+resources:
+  - local-pv-node1.yaml
+  - local-pv-node2.yaml
+  - storage-class.yaml

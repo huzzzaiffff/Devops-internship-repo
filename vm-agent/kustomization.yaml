@@ -1,0 +1,7 @@
+resources:
+  - vmagent-crd.yaml
+  - vmagent-rbac.yaml
+  - vmagent-svc.yaml
+  - vmagent.yaml
+
+namespace: victoriametrics

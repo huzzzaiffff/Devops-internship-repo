@@ -1,0 +1,174 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: vmalert-rules
+  namespace: victoriametrics
+  labels:
+    app: vmalert-rules
+  annotations:
+    argocd.argoproj.io/sync-wave: "5"
+data:
+  node-rules.yaml: |-
+    groups:
+    - name: node-alerts
+      rules:
+      - alert: HighNodeCPU
+        expr: (1 - avg by(instance) (rate(node_cpu_seconds_total{mode="idle"}[5m]))) * 100 > 20
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High CPU usage on node {{ $labels.instance }}"
+          description: "Node {{ $labels.instance }} CPU usage is {{ $value | printf \"%.2f\" }}%"
+
+      - alert: HighNodeMemory
+        expr: (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) * 100 < 20
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High memory usage on node {{ $labels.instance }}"
+          description: "Available memory on node {{ $labels.instance }} is below 20%"
+
+      - alert: DiskSpaceCritical
+        expr: (node_filesystem_avail_bytes{mountpoint="/"} * 100) / node_filesystem_size_bytes{mountpoint="/"} < 10
+        for: 15m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Critical disk space on node {{ $labels.instance }}"
+          description: "Disk usage over 90% on {{ $labels.instance }}"
+
+      - alert: NodeFilesystemFillingUp
+        expr: 100 - (node_filesystem_avail_bytes{mountpoint="/"} * 100) / node_filesystem_size_bytes{mountpoint="/"} > 80
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Disk on {{ $labels.instance }} filling up"
+          description: "Disk usage on {{ $labels.instance }} is over 80%."
+
+      - alert: NodeTimeSkew
+        expr: abs(node_timex_offset_seconds) > 0.05
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Time skew detected on {{ $labels.instance }}"
+          description: "Clock skew > 50ms on {{ $labels.instance }}. Time sync may be broken."
+
+      - alert: NodeExporterDown
+        expr: up{job="victoriametrics/node-exporter"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Node Exporter down on {{ $labels.instance }}"
+          description: "No metrics from node-exporter on {{ $labels.instance }} for >2 minutes."
+
+  victoria-rules.yaml: |-
+    groups:
+    - name: victoriametrics-alerts
+      rules:
+      - alert: VMStorageHighMemoryUsage
+        expr: process_resident_memory_bytes{job=~"vmstorage.*"} / vm_storage_memory_allowed_bytes > 0.8
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High memory usage on VMStorage {{ $labels.pod }}"
+          description: "VMStorage {{ $labels.pod }} is using > 80% memory"
+
+      - alert: VMInsertUnavailable
+        expr: up{job=~"vminsert.*"} == 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "VMInsert is down"
+          description: "vminsert {{ $labels.pod }} is not available"
+
+      - alert: VMSelectUnavailable
+        expr: up{job=~"vmselect.*"} == 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "VMSelect is down"
+          description: "vmselect {{ $labels.pod }} is not available"
+
+      - alert: VMStorageDiskFill
+        expr: (1 - (vm_filesystem_free_bytes{job=~"vmstorage.*"} / vm_filesystem_size_bytes{job=~"vmstorage.*"})) * 100 > 90
+        for: 10m
+        labels:
+          severity: critical
+        annotations:
+          summary: "VMStorage disk almost full"
+          description: "Disk usage on VMStorage {{ $labels.pod }} over 90%."
+
+      - alert: VMAgentHighScrapeFailures
+        expr: rate(prometheus_scrape_sample_failed_total{job="vmagent-vmagent"}[5m]) > 5
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "VMAgent is missing scrapes"
+          description: "Scrape failures for job vmagent-vmagent > 5/min. Check targets and network."
+
+      - alert: VMAgentDown
+        expr: up{job="vmagent-vmagent"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "VMAgent is down"
+          description: "VMAgent pod {{ $labels.pod }} is not responding."
+
+  ksm-rules.yaml: |-
+    groups:
+    - name: ksm-alerts
+      rules:
+      - alert: KubePodCrashLooping
+        expr: kube_pod_container_status_waiting_reason{reason="CrashLoopBackOff"} > 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Pod CrashLoopBackOff detected"
+          description: "Pod {{ $labels.pod }} in namespace {{ $labels.namespace }} is crashing"
+
+      - alert: DeploymentReplicasMismatch
+        expr: kube_deployment_status_replicas_available != kube_deployment_spec_replicas
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Deployment replicas mismatch"
+          description: "Deployment {{ $labels.deployment }} in {{ $labels.namespace }} has replica mismatch"
+
+      - alert: KubePodNotReady
+        expr: kube_pod_status_ready{condition="true"} == 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Pod {{ $labels.pod }} is not ready"
+          description: "Pod {{ $labels.pod }} in namespace {{ $labels.namespace }} has not been ready for 5m."
+
+      - alert: KubeDeploymentGenerationMismatch
+        expr: kube_deployment_status_observed_generation != kube_deployment_metadata_generation
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Deployment {{ $labels.deployment }} generation mismatch"
+          description: "Deployment {{ $labels.deployment }} has not rolled out the latest spec."
+
+      - alert: KubeStateMetricsDown
+        expr: up{job="kube-state-metrics"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Kube-state-metrics is down"
+          description: "No metrics from kube-state-metrics for >2 minutes."

@@ -1,0 +1,10 @@
+resources:
+  - grafana-dashboards-provider.yaml
+  - grafana-dashboards.yaml
+  - grafana-datasources.yaml
+  - grafana-deployment.yaml
+  - grafana-pv.yaml
+  - grafana-pvc.yaml
+  - grafana-service.yaml
+
+namespace: victoriametrics

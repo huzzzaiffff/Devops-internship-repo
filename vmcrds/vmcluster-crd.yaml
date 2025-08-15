@@ -1,0 +1,245 @@
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: vmclusters.operator.victoriametrics.com
+  annotations:
+  argocd.argoproj.io/sync-wave: "0"
+spec:
+  group: operator.victoriametrics.com
+  scope: Namespaced
+  names:
+    plural: vmclusters
+    singular: vmcluster
+    kind: VMCluster
+    listKind: VMClusterList
+  versions:
+    - name: v1beta1
+      served: true
+      storage: true
+      schema:
+        openAPIV3Schema:
+          type: object
+          properties:
+            spec:
+              type: object
+              properties:
+                retentionPeriod:
+                  type: string
+                replicationFactor:
+                  type: integer
+
+                vminsert:
+                  type: object
+                  properties:
+                    replicaCount:
+                      type: integer
+                    autoScaling:
+                      type: object
+                      properties:
+                        enabled:
+                          type: boolean
+                    podTemplate:
+                      type: object
+                      properties:
+                        spec:
+                          type: object
+                          properties:
+                            containers:
+                              type: array
+                              items:
+                                type: object
+                                properties:
+                                  name:
+                                    type: string
+                                  image:
+                                    type: string
+                                  args:
+                                    type: array
+                                    items:
+                                      type: string
+                                  resources:
+                                    type: object
+                                    properties:
+                                      limits:
+                                        type: object
+                                        additionalProperties:
+                                          type: string
+                                      requests:
+                                        type: object
+                                        additionalProperties:
+                                          type: string
+                            imagePullSecrets:
+                              type: array
+                              items:
+                                type: object
+                                properties:
+                                  name:
+                                    type: string
+
+                vmselect:
+                  type: object
+                  properties:
+                    replicaCount:
+                      type: integer
+                    cacheMountPath:
+                      type: string
+                    autoScaling:
+                      type: object
+                      properties:
+                        enabled:
+                          type: boolean
+                    podTemplate:
+                      type: object
+                      properties:
+                        spec:
+                          type: object
+                          properties:
+                            containers:
+                              type: array
+                              items:
+                                type: object
+                                properties:
+                                  name:
+                                    type: string
+                                  image:
+                                    type: string
+                                  args:
+                                    type: array
+                                    items:
+                                      type: string
+                                  resources:
+                                    type: object
+                                    properties:
+                                      limits:
+                                        type: object
+                                        additionalProperties:
+                                          type: string
+                                      requests:
+                                        type: object
+                                        additionalProperties:
+                                          type: string
+                            imagePullSecrets:
+                              type: array
+                              items:
+                                type: object
+                                properties:
+                                  name:
+                                    type: string
+
+                vmstorage:
+                  type: object
+                  properties:
+                    replicaCount:
+                      type: integer
+                    autoScaling:
+                      type: object
+                      properties:
+                        enabled:
+                          type: boolean
+                    podTemplate:
+                      type: object
+                      properties:
+                        metadata:
+                          type: object
+                          properties:
+                            labels:
+                              type: object
+                              additionalProperties:
+                                type: string
+                        spec:
+                          type: object
+                          properties:
+                            affinity:
+                              type: object
+                              properties:
+                                podAntiAffinity:
+                                  type: object
+                                  properties:
+                                    requiredDuringSchedulingIgnoredDuringExecution:
+                                      type: array
+                                      items:
+                                        type: object
+                                        properties:
+                                          labelSelector:
+                                            type: object
+                                            properties:
+                                              matchLabels:
+                                                type: object
+                                                additionalProperties:
+                                                  type: string
+                                          topologyKey:
+                                            type: string
+                            containers:
+                              type: array
+                              items:
+                                type: object
+                                properties:
+                                  name:
+                                    type: string
+                                  image:
+                                    type: string
+                                  args:
+                                    type: array
+                                    items:
+                                      type: string
+                                  resources:
+                                    type: object
+                                    properties:
+                                      limits:
+                                        type: object
+                                        additionalProperties:
+                                          type: string
+                                      requests:
+                                        type: object
+                                        additionalProperties:
+                                          type: string
+                                  volumeMounts:
+                                    type: array
+                                    items:
+                                      type: object
+                                      properties:
+                                        name:
+                                          type: string
+                                        mountPath:
+                                          type: string
+                            imagePullSecrets:
+                              type: array
+                              items:
+                                type: object
+                                properties:
+                                  name:
+                                    type: string
+                    storage:
+                      type: object
+                      properties:
+                        volumeClaimTemplate:
+                          type: object
+                          properties:
+                            spec:
+                              type: object
+                              properties:
+                                accessModes:
+                                  type: array
+                                  items:
+                                    type: string
+                                resources:
+                                  type: object
+                                  properties:
+                                    requests:
+                                      type: object
+                                      additionalProperties:
+                                        type: string
+                                selector:
+                                  type: object
+                                  properties:
+                                    matchLabels:
+                                      type: object
+                                      additionalProperties:
+                                        type: string
+                                storageClassName:
+                                  type: string
+
+            status:
+              type: object
+      subresources:
+        status: {}

@@ -1,0 +1,61 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vmalertmanager
+  namespace: victoriametrics
+  labels:
+    app.kubernetes.io/name: vmalertmanager
+  annotations:
+    argocd.argoproj.io/sync-wave: "6"
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: vmalertmanager
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: vmalertmanager
+    spec:
+      containers:
+      - name: vmalertmanager
+        image: 127603365779.dkr.ecr.ap-south-1.amazonaws.com/vmalertmanager:v0.22.2
+        args:
+        - --config.file=/etc/alertmanager/alertmanager.yaml
+        - --storage.path=/data
+        - --log.level=warn
+        - --log.format=json
+        - --cluster.peer-timeout=15s
+        - --cluster.gossip-interval=200ms
+        volumeMounts:
+        - name: config
+          mountPath: /etc/alertmanager
+        - name: storage
+          mountPath: /data
+        resources:
+          limits:
+            cpu: 1000m
+            memory: 1Gi
+            ephemeral-storage: 2Gi
+          requests:
+            cpu: 250m
+            memory: 512Mi
+            ephemeral-storage: 1Gi
+      terminationGracePeriodSeconds: 30
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            podAffinityTerm:
+              labelSelector:
+                matchLabels:
+                  app.kubernetes.io/name: vmalertmanager
+              topologyKey: kubernetes.io/hostname
+      volumes:
+      - name: config
+        secret:
+          secretName: vmalertmanager-config
+      - name: storage
+        emptyDir: {}
+      imagePullSecrets:
+      - name: ecr-secrets

@@ -1,0 +1,5 @@
+resources:
+  - vmcluster-deployment.yaml
+  - vmcluster-service.yaml
+
+namespace: victoriametrics

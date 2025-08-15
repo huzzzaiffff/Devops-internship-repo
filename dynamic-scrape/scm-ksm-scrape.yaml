@@ -1,0 +1,21 @@
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMStaticScrape
+metadata:
+  name: scm-kube-state
+  namespace: victoriametrics
+  labels:
+    scrape: enabled
+spec:
+  jobName: scm-kube-state
+  scrapeInterval: 30s
+  targets:
+    - staticConfig:
+        targets:
+          - kube-metric.onprem.scm.gomercury.in
+        labels:
+          cluster: scm
+          exporter: kube-state-metrics
+          env: staging
+          __scheme__: https
+  tlsConfig:
+    insecureSkipVerify: true

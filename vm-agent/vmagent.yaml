@@ -1,0 +1,64 @@
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMAgent
+metadata:
+  name: vmagent
+  namespace: victoriametrics
+  annotations:
+    argocd.argoproj.io/sync-wave: "6"
+spec:
+  podMetadata:
+    labels:
+      app.kubernetes.io/name: vmagent
+
+  remoteWrite:
+    - url: "http://vminsert-vmcluster.victoriametrics.svc.cluster.local:8480/insert/0/prometheus"
+
+  serviceScrapeSelector:
+    matchLabels:
+      app.kubernetes.io/name: kube-state-metrics
+
+  podScrapeSelector:
+    matchLabels:
+      scrape: enabled
+
+  nodeScrapeSelector:
+    matchLabels:
+      scrape: enabled
+
+  staticScrapeSelector:
+    matchLabels:
+      scrape: enabled
+
+  podTemplate:
+    spec:
+      containers:
+        - name: vmagent
+          image: 127603365779.dkr.ecr.ap-south-1.amazonaws.com/vmagent:v1.82.0
+          args:
+            - -promscrape.config=/etc/vmagent/config_out/vmagent.env.yaml  # 👈 This is key!
+            - -loggerLevel=WARN
+            - -loggerFormat=json
+            - -logRotationPeriod=24h
+            - -maxDiskUsagePerURL=1GB
+            - -httpListenAddr=:8429
+            - -promscrape.config=/etc/vmagent/scrape_configs/prometheus-additional.yaml
+          resources:
+            limits:
+              cpu: 500m
+              memory: 512Mi
+              ephemeral-storage: 2Gi
+            requests:
+              cpu: 50m
+              memory: 128Mi
+              ephemeral-storage: 500Mi
+      imagePullSecrets:
+        - name: ecr-secrets
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                topologyKey: kubernetes.io/hostname
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/name: vmagent

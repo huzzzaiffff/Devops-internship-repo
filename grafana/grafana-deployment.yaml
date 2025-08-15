@@ -1,0 +1,59 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: grafana
+  namespace: victoriametrics
+  annotations:
+    argocd.argoproj.io/sync-wave: "6"
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: grafana
+  template:
+    metadata:
+      labels:
+        app: grafana
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: infraahw-ho-infra-kworker-2
+      containers:
+      - name: grafana
+        image: 127603365779.dkr.ecr.ap-south-1.amazonaws.com/grafana/grafana:7.4.2
+        ports:
+        - containerPort: 3000
+        resources:
+          limits:
+            cpu: 250m
+            memory: 256Mi
+            ephemeral-storage: 2Gi
+          requests:
+            cpu: 50m
+            memory: 128Mi
+        volumeMounts:
+        - mountPath: /var/lib/grafana
+          name: grafana-storage
+        - mountPath: /etc/grafana/provisioning/datasources
+          name: grafana-datasources
+          readOnly: true
+        - mountPath: /etc/grafana/provisioning/dashboards     # <--
+          name: grafana-dashboard-providers                    # <--
+          readOnly: true                                       # <--
+        - mountPath: /var/lib/grafana/dashboards               # <--
+          name: grafana-dashboards                             # <--
+          readOnly: true                                       # <--
+      imagePullSecrets:
+      - name: ecr-secrets
+      volumes:
+      - name: grafana-storage
+        persistentVolumeClaim:
+          claimName: grafana-pvc
+      - name: grafana-datasources
+        configMap:
+          name: grafana-datasources
+      - name: grafana-dashboard-providers       # <--
+        configMap:                              # <--
+          name: grafana-dashboard-providers     # <--
+      - name: grafana-dashboards                # <--
+        configMap:                              # <--
+          name: grafana-dashboards              # <--

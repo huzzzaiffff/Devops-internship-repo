@@ -1,0 +1,6 @@
+resources:
+  - vm-alertmanager-svc.yaml
+  - vmalertmanager-config.yaml
+  - vmalertmanager.yaml
+
+namespace: victoriametrics

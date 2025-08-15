@@ -1,0 +1,106 @@
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMCluster
+metadata:
+  name: vmcluster
+  namespace: victoriametrics
+  annotations:
+    argocd.argoproj.io/sync-wave: "6"
+spec:
+  retentionPeriod: "30d"
+
+  vmstorage:
+    replicaCount: 2
+    autoScaling:
+      enabled: false
+    storage:
+      volumeClaimTemplate:
+        spec:
+          accessModes: ["ReadWriteOnce"]
+          resources:
+            requests:
+              storage: 20Gi
+          storageClassName: local-storage
+          selector:
+            matchLabels:
+              type: local-volumes
+    podTemplate:
+      metadata:
+        labels:
+          app.kubernetes.io/component: vmstorage
+      spec:
+        containers:
+        - name: vmstorage
+          image: 127603365779.dkr.ecr.ap-south-1.amazonaws.com/vmstorage:v1.82.0
+          args:
+            - -loggerLevel=WARN
+            - -loggerFormat=json
+            - -logRotationPeriod=24h
+            - -retentionPeriod=30d
+          resources:
+            limits:
+              cpu: 1000m
+              memory: 2Gi
+              ephemeral-storage: 5Gi
+            requests:
+              cpu: 50m
+              memory: 1Gi
+              ephemeral-storage: 1Gi
+          volumeMounts:
+            - mountPath: /storage
+              name: storage
+        affinity:
+          podAntiAffinity:
+            requiredDuringSchedulingIgnoredDuringExecution:
+              - labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/component: vmstorage
+                topologyKey: kubernetes.io/hostname
+        imagePullSecrets:
+          - name: ecr-secrets
+
+  vmselect:
+    replicaCount: 2
+    autoScaling:
+      enabled: false
+    cacheMountPath: /cache
+    podTemplate:
+      spec:
+        containers:
+        - name: vmselect
+          image: 127603365779.dkr.ecr.ap-south-1.amazonaws.com/vmselect:v1.82.0
+          args:
+            - -loggerLevel=WARN
+            - -loggerFormat=json
+          resources:
+            limits:
+              cpu: 1000m
+              memory: 2Gi
+              ephemeral-storage: 2Gi
+            requests:
+              cpu: 500m
+              memory: 1Gi
+        imagePullSecrets:
+          - name: ecr-secrets
+
+  vminsert:
+    replicaCount: 2
+    autoScaling:
+      enabled: false
+    podTemplate:
+      spec:
+        containers:
+        - name: vminsert
+          image: 127603365779.dkr.ecr.ap-south-1.amazonaws.com/vminsert:v1.82.0
+          args:
+            - -loggerLevel=WARN
+            - -loggerFormat=json
+          resources:
+            limits:
+              cpu: 1000m
+              memory: 2Gi
+              ephemeral-storage: 2Gi
+            requests:
+              cpu: 500m
+              memory: 1Gi
+        imagePullSecrets:
+          - name: ecr-secrets
