@@ -13,7 +13,7 @@ stringData:
       smtp_from: huzaif.parray@pharmeasy.in
       smtp_smarthost: smtp.gmail.com:587
       smtp_auth_username: huzaif.parray@pharmeasy.in
-      smtp_auth_password: awic jypm yojg xlcp
+      smtp_auth_password: **** **** **** ****
 
     route:
       receiver: 'default-receiver'
